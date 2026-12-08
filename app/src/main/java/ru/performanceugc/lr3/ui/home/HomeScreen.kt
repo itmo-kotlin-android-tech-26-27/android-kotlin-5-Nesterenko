@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +56,9 @@ fun HomeScreen(
     onAccount: () -> Unit,
     onNew: () -> Unit,
     onBriefs: () -> Unit,
-    onOpen: (String) -> Unit,
+    onOpen: (Brief) -> Unit,
+    onOrders: () -> Unit,
+    onSwitchRole: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding),
@@ -69,7 +72,8 @@ fun HomeScreen(
             Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Violet), contentAlignment = Alignment.Center) {
                 StudioGlyph(Glyph.MARK, White, Modifier.size(20.dp))
             }
-            Text("Performance UGC", style = MaterialTheme.typography.titleLarge, color = Ink)
+            Text("Кабинет клиента", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = Ink)
+            TextButton(onSwitchRole) { Text("Сменить роль") }
         }
         Box(
             Modifier.fillMaxWidth().heightIn(min = 285.dp)
@@ -95,6 +99,7 @@ fun HomeScreen(
             }
         }
         StudioButton("Все креаторы", onBrowse)
+        HomeLink("Мои заказы", onOrders, Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             HomeLink("Каталог бизнесов", onBusinesses, Modifier.weight(1f).heightIn(min = 76.dp))
             HomeLink("Мой бизнес", onAccount, Modifier.weight(1f).heightIn(min = 76.dp))
@@ -118,14 +123,14 @@ fun HomeScreen(
             }
         } else {
             Row(
-                Modifier.fillMaxWidth().studioCard().clickable(role = Role.Button) { onOpen(brief.id) }.padding(16.dp),
+                Modifier.fillMaxWidth().studioCard().clickable(role = Role.Button) { onOpen(brief) }.padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BriefTile()
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(brief.title, style = MaterialTheme.typography.titleMedium, color = Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    val status = if (brief.selectedCreatorId == null) "Продолжить подбор" else "Креатор выбран"
+                    val status = if (brief.selectedCreatorId == null) "Продолжить подбор" else brief.orderStatus.label
                     Text("${rubles(brief.budget)} · $status", style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
                 StudioGlyph(Glyph.FORWARD, Violet)

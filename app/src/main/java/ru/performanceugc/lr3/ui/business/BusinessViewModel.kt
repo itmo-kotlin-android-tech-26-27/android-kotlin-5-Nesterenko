@@ -2,10 +2,15 @@ package ru.performanceugc.lr3.ui.business
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import ru.performanceugc.lr3.data.BriefRepository
 import ru.performanceugc.lr3.domain.model.BusinessProfile
 import ru.performanceugc.lr3.domain.model.OWN_BUSINESS
@@ -16,6 +21,10 @@ class BusinessViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
     val businesses = repository.businesses
+    val creators = repository.creators.associateBy { it.id }
+    val history = repository.briefs.map { BusinessHistoryUiState(it, isLoading = false) }
+        .catch { emit(BusinessHistoryUiState(isLoading = false, readFailed = true)) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BusinessHistoryUiState())
     private val existing = businesses.value.find { it.id == OWN_BUSINESS }
     private val editable = MutableStateFlow(
         BusinessProfile(

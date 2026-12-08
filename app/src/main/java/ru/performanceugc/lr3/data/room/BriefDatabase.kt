@@ -5,7 +5,13 @@ import androidx.room.RoomDatabase
 
 internal const val BRIEF_DATABASE_NAME = "studio_briefs.db"
 
-@Database(entities = [BriefEntity::class], version = 1, exportSchema = false)
+@Database(
+    entities = [BriefEntity::class, OrderMessageEntity::class, PortfolioWorkEntity::class],
+    version = 2,
+    exportSchema = false,
+)
 abstract class BriefDatabase : RoomDatabase() {
     abstract fun briefDao(): BriefDao
+    abstract fun orderDao(): OrderDao
+    abstract fun portfolioDao(): PortfolioDao
 }

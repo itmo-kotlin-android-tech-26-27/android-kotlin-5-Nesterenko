@@ -1,8 +1,13 @@
 package ru.performanceugc.lr3.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
@@ -15,17 +20,16 @@ import ru.performanceugc.lr3.ui.brief.BriefListScreen
 import ru.performanceugc.lr3.ui.brief.BriefListViewModel
 import ru.performanceugc.lr3.ui.brief.BriefScreen
 import ru.performanceugc.lr3.ui.brief.BriefViewModel
-import ru.performanceugc.lr3.ui.business.BusinessDetails
-import ru.performanceugc.lr3.ui.business.BusinessDirectory
 import ru.performanceugc.lr3.ui.business.BusinessEditor
 import ru.performanceugc.lr3.ui.business.BusinessViewModel
 import ru.performanceugc.lr3.ui.catalog.CatalogScreen
 import ru.performanceugc.lr3.ui.catalog.CatalogViewModel
+import ru.performanceugc.lr3.ui.entry.EntryViewModel
+import ru.performanceugc.lr3.ui.entry.RoleEntryScreen
 import ru.performanceugc.lr3.ui.home.HomeScreen
 import ru.performanceugc.lr3.ui.home.HomeViewModel
 import ru.performanceugc.lr3.ui.profile.ProfileScreen
 import ru.performanceugc.lr3.ui.profile.ProfileViewModel
-import ru.performanceugc.lr3.ui.profile.ProjectScreen
 
 private const val HOME = "home"
 
@@ -37,21 +41,53 @@ private const val CATALOG = "creators?briefId={briefId}"
 
 private const val PROFILE = "creator/{creatorId}?briefId={briefId}"
 
+private const val CLIENT = "client"
+internal const val ACTING_CREATOR_ID = "actingCreatorId"
+internal const val ORDER_ID = "orderId"
+
 @Composable
 internal fun StudioNavigation() {
+    val model: EntryViewModel = hiltViewModel()
+    var session by rememberSaveable { mutableStateOf<String?>(null) }
+    var choosingCreator by rememberSaveable { mutableStateOf(false) }
+    val creator = model.creators.find { it.id == session }
+    key(session) {
+        when {
+            session == CLIENT -> ClientNavigation { session = null }
+            creator != null -> CreatorNavigation(creator) { session = null }
+            else -> RoleEntryScreen(
+                creators = model.creators,
+                choosingCreator = choosingCreator,
+                onClient = { session = CLIENT },
+                onChooseCreator = { choosingCreator = true },
+                onCreator = {
+                    choosingCreator = false
+                    session = it
+                },
+                onBack = { choosingCreator = false },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ClientNavigation(onSwitchRole: () -> Unit) {
     val nav = rememberNavController()
     NavHost(navController = nav, startDestination = HOME) {
         composable(HOME) {
+            BackHandler(onBack = onSwitchRole)
             val model: HomeViewModel = hiltViewModel()
             val brief by model.latestBrief.collectAsStateWithLifecycle()
             HomeScreen(
                 brief = brief,
                 onBrowse = { nav.navigate("creators") { launchSingleTop = true } },
                 onBusinesses = { nav.navigate("businesses") { launchSingleTop = true } },
-                onAccount = { nav.navigate("account") { launchSingleTop = true } },
+                onAccount = { nav.navigate("business/$OWN_BUSINESS") { launchSingleTop = true } },
                 onNew = { nav.navigate("brief") { launchSingleTop = true } },
                 onBriefs = { nav.navigate(BRIEFS) { launchSingleTop = true } },
-                onOpen = { id -> nav.navigate("creators?briefId=$id") { launchSingleTop = true } },
+                onOpen = nav::openClientBrief,
+                onOrders = { nav.navigate("orders") { launchSingleTop = true } },
+                onSwitchRole = onSwitchRole,
             )
         }
         composable(BRIEFS) {
@@ -62,7 +98,7 @@ internal fun StudioNavigation() {
                 onBack = { nav.popBackStack() },
                 onCreate = { nav.navigate("brief") { launchSingleTop = true } },
                 onEdit = { id -> nav.navigate("brief?briefId=$id") { launchSingleTop = true } },
-                onOpen = { id -> nav.navigate("creators?briefId=$id") { launchSingleTop = true } },
+                onOpen = nav::openClientBrief,
                 onDelete = model::delete,
                 onSort = model::sortByBudget,
                 onRetry = model::retry,
@@ -75,7 +111,8 @@ internal fun StudioNavigation() {
         })) {
             val model: BriefViewModel = hiltViewModel()
             val state by model.state.collectAsStateWithLifecycle()
-            val fromList = nav.previousBackStackEntry?.destination?.route == BRIEFS
+            val previousRoute = nav.previousBackStackEntry?.destination?.route
+            val fromList = previousRoute == BRIEFS || previousRoute == "business/{id}"
             val savedId = state.savedBriefId
             LaunchedEffect(savedId) {
                 if (savedId != null) {
@@ -122,29 +159,24 @@ internal fun StudioNavigation() {
         ) {
             val model: ProfileViewModel = hiltViewModel()
             val state by model.state.collectAsStateWithLifecycle()
-            ProfileScreen(state, it.arguments?.getString(BRIEF_ID) == null, { nav.popBackStack() }, model::confirm, { nav.popBackStack(HOME, false) }) { project ->
-                nav.navigate("work/${state.creator?.id}/$project") { launchSingleTop = true }
-            }
+            val portfolio by model.works.collectAsStateWithLifecycle()
+            ProfileScreen(
+                state = state,
+                portfolio = portfolio,
+                browsing = it.arguments?.getString(BRIEF_ID) == null,
+                onBack = { nav.popBackStack() },
+                onSelect = model::confirm,
+                onOrder = nav::openOrder,
+                onProject = { project ->
+                    state.creator?.let { creator ->
+                        nav.navigate("work/${creator.id}/$project") { launchSingleTop = true }
+                    }
+                },
+            )
         }
-        composable("work/{creatorId}/{projectId}", arguments = listOf(
-            navArgument(CREATOR_ID) { type = NavType.StringType },
-            navArgument("projectId") { type = NavType.StringType },
-        )) {
-            val model: ProfileViewModel = hiltViewModel()
-            ProjectScreen(model.project) { nav.popBackStack() }
-        }
-        composable("businesses") {
-            val model: BusinessViewModel = hiltViewModel()
-            val businesses by model.businesses.collectAsStateWithLifecycle()
-            BusinessDirectory(businesses, { nav.popBackStack() }) { id -> nav.navigate("business/$id") }
-        }
-        composable("business/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
-            val model: BusinessViewModel = hiltViewModel()
-            val businesses by model.businesses.collectAsStateWithLifecycle()
-            BusinessDetails(businesses.find { it.id == entry.arguments?.getString("id") }, { nav.popBackStack() }) {
-                nav.navigate("account")
-            }
-        }
+        orderDestinations(nav, actingCreatorId = null)
+        businessDestinations(nav, client = true)
+        demoProjectDestination(nav)
         composable("account") {
             val model: BusinessViewModel = hiltViewModel()
             val draft by model.draft.collectAsStateWithLifecycle()

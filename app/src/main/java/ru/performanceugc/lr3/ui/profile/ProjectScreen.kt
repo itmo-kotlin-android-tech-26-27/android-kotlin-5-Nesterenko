@@ -29,6 +29,7 @@ fun ProjectScreen(project: CreatorProject?, onBack: () -> Unit) {
             Text(project.title, style = MaterialTheme.typography.headlineLarge, color = Ink)
             Badge(project.format)
             Text("Демонстрационный кейс", style = MaterialTheme.typography.bodySmall, color = Muted)
+            SectionCard("Видео", "", "У этого примера пока нет ссылки на видео.")
             SectionCard("Задача", project.client, project.goal)
             SectionCard("Как снимали", "", project.production)
             SectionCard("Результат", "Первые 30 дней", "${project.views} просмотров · ${project.saves} сохранений")
