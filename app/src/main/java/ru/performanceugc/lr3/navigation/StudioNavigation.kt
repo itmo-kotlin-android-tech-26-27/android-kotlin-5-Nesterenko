@@ -30,12 +30,15 @@ import ru.performanceugc.lr3.ui.home.HomeScreen
 import ru.performanceugc.lr3.ui.home.HomeViewModel
 import ru.performanceugc.lr3.ui.profile.ProfileScreen
 import ru.performanceugc.lr3.ui.profile.ProfileViewModel
+import ru.performanceugc.lr3.ui.references.ReferencesScreen
+import ru.performanceugc.lr3.ui.references.ReferencesViewModel
 
 private const val HOME = "home"
 
 private const val BRIEF = "brief?briefId={briefId}"
 
 private const val BRIEFS = "briefs"
+private const val REFERENCES = "product-references"
 
 private const val CATALOG = "creators?briefId={briefId}"
 
@@ -87,7 +90,19 @@ private fun ClientNavigation(onSwitchRole: () -> Unit) {
                 onBriefs = { nav.navigate(BRIEFS) { launchSingleTop = true } },
                 onOpen = nav::openClientBrief,
                 onOrders = { nav.navigate("orders") { launchSingleTop = true } },
+                onReferences = { nav.navigate(REFERENCES) { launchSingleTop = true } },
                 onSwitchRole = onSwitchRole,
+            )
+        }
+        composable(REFERENCES) {
+            val model: ReferencesViewModel = hiltViewModel()
+            val state by model.state.collectAsStateWithLifecycle()
+            ReferencesScreen(
+                state = state,
+                submittedQuery = model.submittedQuery,
+                onSearch = model::search,
+                onRetry = model::retry,
+                onBack = { nav.popBackStack() },
             )
         }
         composable(BRIEFS) {

@@ -58,6 +58,7 @@ fun HomeScreen(
     onBriefs: () -> Unit,
     onOpen: (Brief) -> Unit,
     onOrders: () -> Unit,
+    onReferences: () -> Unit,
     onSwitchRole: () -> Unit,
 ) {
     Column(
@@ -108,6 +109,7 @@ fun HomeScreen(
             HomeLink("Создать бриф", onNew, Modifier.weight(1f).heightIn(min = 76.dp))
             HomeLink("Мои брифы", onBriefs, Modifier.weight(1f).heightIn(min = 76.dp))
         }
+        HomeLink("Товары для брифа", onReferences, Modifier.fillMaxWidth())
         Text("Последний бриф", style = MaterialTheme.typography.titleLarge, color = Ink)
         if (brief == null) {
             Row(
