@@ -15,6 +15,7 @@ import ru.performanceugc.lr3.data.room.BRIEF_DATABASE_NAME
 import ru.performanceugc.lr3.data.room.BriefDao
 import ru.performanceugc.lr3.data.room.BriefDatabase
 import ru.performanceugc.lr3.data.room.BriefDatabaseSeed
+import ru.performanceugc.lr3.data.room.BriefMigration1To2
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -31,6 +32,7 @@ object RepositoryModule {
         preferences: SharedPreferences,
     ): BriefDatabase = Room.databaseBuilder(context, BriefDatabase::class.java, BRIEF_DATABASE_NAME)
         .addCallback(BriefDatabaseSeed(preferences))
+        .addMigrations(BriefMigration1To2)
         .build()
 
     @Provides

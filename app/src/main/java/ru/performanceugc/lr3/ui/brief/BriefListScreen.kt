@@ -49,7 +49,7 @@ fun BriefListScreen(
     onBack: () -> Unit,
     onCreate: () -> Unit,
     onEdit: (String) -> Unit,
-    onOpen: (String) -> Unit,
+    onOpen: (Brief) -> Unit,
     onDelete: (String) -> Unit,
     onSort: (Boolean) -> Unit,
     onRetry: () -> Unit,
@@ -89,7 +89,7 @@ fun BriefListScreen(
                     items(state.briefs, key = { it.id }) { brief ->
                         BriefListCard(
                             brief = brief,
-                            onOpen = { onOpen(brief.id) },
+                            onOpen = { onOpen(brief) },
                             onEdit = { onEdit(brief.id) },
                             onDelete = { pendingDeletionId = brief.id },
                         )
@@ -107,7 +107,10 @@ fun BriefListScreen(
         AlertDialog(
             onDismissRequest = { pendingDeletionId = null },
             title = { Text("Удалить бриф?") },
-            text = { Text(pendingBrief.title) },
+            text = {
+                val warning = if (pendingBrief.selectedCreatorId != null) "\nЗаказ и его переписка также будут удалены." else ""
+                Text(pendingBrief.title + warning)
+            },
             dismissButton = { TextButton({ pendingDeletionId = null }) { Text("Отмена") } },
             confirmButton = {
                 TextButton(onClick = {
@@ -138,7 +141,7 @@ private fun BriefListCard(
                 Text(brief.product, style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
                 if (brief.selectedCreatorId != null) {
-                    Text("Креатор выбран", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Text(brief.orderStatus.label, style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
             }
             Badge(rubles(brief.budget))
@@ -148,10 +151,12 @@ private fun BriefListCard(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            TextButton(
-                onClick = onEdit,
-                modifier = Modifier.semantics { contentDescription = "Редактировать бриф ${brief.title}" },
-            ) { Text("Редактировать") }
+            if (brief.selectedCreatorId == null) {
+                TextButton(
+                    onClick = onEdit,
+                    modifier = Modifier.semantics { contentDescription = "Редактировать бриф ${brief.title}" },
+                ) { Text("Редактировать") }
+            }
             TextButton(
                 onClick = onDelete,
                 modifier = Modifier.semantics { contentDescription = "Удалить бриф ${brief.title}" },

@@ -7,4 +7,5 @@ data class Brief(
     val goal: String,
     val budget: Rubles,
     val selectedCreatorId: String? = null,
+    val orderStatus: OrderStatus = OrderStatus.IN_PROGRESS,
 )

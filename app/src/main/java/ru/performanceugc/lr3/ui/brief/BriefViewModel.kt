@@ -52,6 +52,10 @@ class BriefViewModel @Inject constructor(
                     showUnavailable("Бриф уже удалён.")
                     return@launch
                 }
+                if (brief.selectedCreatorId != null) {
+                    showUnavailable("По этому брифу уже оформлен заказ.")
+                    return@launch
+                }
                 savedState[BriefField.TITLE.name] = brief.title
                 savedState[BriefField.PRODUCT.name] = brief.product
                 savedState[BriefField.GOAL.name] = brief.goal
@@ -101,7 +105,7 @@ class BriefViewModel @Inject constructor(
                 if (existingId == null) {
                     repository.insertBrief(brief)
                 } else if (!repository.updateBrief(brief)) {
-                    showUnavailable("Бриф уже удалён.")
+                    showUnavailable("Бриф недоступен для редактирования. Проверь его в списке.")
                     return@launch
                 }
                 savedState[CREATED_BRIEF_ID] = id

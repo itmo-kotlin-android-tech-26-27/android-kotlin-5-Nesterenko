@@ -35,14 +35,14 @@ internal class LocalBriefRepository(
 
     override suspend fun updateBrief(brief: Brief): Boolean = database.withTransaction {
         val existing = dao.findById(brief.id) ?: return@withTransaction false
-        val selected = creators.find { it.id == existing.selectedCreatorId }
-        val selectedId = selected?.takeIf { BriefRules.fitsBudget(brief, it) }?.id
-        dao.update(brief.copy(selectedCreatorId = selectedId).toEntity()) != 0
+        if (existing.selectedCreatorId != null) return@withTransaction false
+        dao.update(brief.toEntity()) != 0
     }
 
     override suspend fun selectCreator(briefId: String, creatorId: String): Boolean = database.withTransaction {
         val creator = creators.find { it.id == creatorId } ?: return@withTransaction false
         val brief = dao.findById(briefId)?.toBrief() ?: return@withTransaction false
+        if (brief.selectedCreatorId != null) return@withTransaction brief.selectedCreatorId == creator.id
         if (!BriefRules.fitsBudget(brief, creator)) return@withTransaction false
         dao.update(brief.copy(selectedCreatorId = creator.id).toEntity()) != 0
     }

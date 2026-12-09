@@ -54,10 +54,11 @@ import ru.performanceugc.lr3.ui.common.studioCard
 @Composable
 fun ProfileScreen(
     state: ProfileUiState,
+    portfolio: PortfolioUiState,
     browsing: Boolean,
     onBack: () -> Unit,
     onSelect: () -> Unit,
-    onHome: () -> Unit,
+    onOrder: (String) -> Unit,
     onProject: (String) -> Unit,
 ) {
     val brief = state.brief
@@ -110,6 +111,10 @@ fun ProfileScreen(
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Примеры работ", style = MaterialTheme.typography.titleLarge, color = Ink)
+                portfolio.works.forEach { work -> PortfolioWorkCard(work) }
+                if (portfolio.readFailed) {
+                    Text("Не удалось загрузить добавленные работы.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
                 creator.projects.forEach { project ->
                     Row(
                         Modifier.fillMaxWidth().studioCard(16).clickable(role = Role.Button) { onProject(project.id) }.padding(11.dp),
@@ -130,10 +135,10 @@ fun ProfileScreen(
             Text("Метрики портфолио", style = MaterialTheme.typography.titleLarge, color = Ink)
             SectionCard(
                 "Работы и оценка",
-                "По кейсам в портфолио",
+                "По демонстрационным кейсам",
                 "${creator.projects.size} работы · ${creator.averageRating?.let { String.format(Locale.forLanguageTag("ru-RU"), "%.1f", it) } ?: "—"}/5 по отзывам",
             )
-            SectionCard("Просмотры и сохранения", "Все кейсы портфолио · первые 30 дней",
+            SectionCard("Просмотры и сохранения", "Демонстрационные кейсы · первые 30 дней",
                 "Просмотры: ${creator.totalViews}   ·   Сохранения: ${creator.totalSaves}")
             SectionCard(
                 "Как читать ER",
@@ -150,7 +155,7 @@ fun ProfileScreen(
             state.storageError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             when {
                 brief == null -> StudioButton("К каталогу", onBack, glyph = Glyph.BACK)
-                selected -> StudioButton("На главную", onHome)
+                brief.selectedCreatorId != null -> StudioButton("Открыть заказ", { onOrder(brief.id) })
                 state.fitsBudget -> StudioButton("Выбрать креатора", onSelect, glyph = Glyph.CHECK)
                 else -> {
                     Text(
